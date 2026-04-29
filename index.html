@@ -1,0 +1,1896 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!--
+  ===================================================================
+  NETHER PORTAL: CONDITIONAL CHALLENGE
+  ESL Mini-Game for A2-B1 Teenagers (Minecraft Themed)
+  ===================================================================
+  
+  HOW TO RUN:
+  1. Save this file as index.html
+  2. Double-click to open in any modern browser (Chrome, Firefox, Edge, Safari)
+  3. No server or internet connection required!
+
+  HOW TO CUSTOMIZE FOR YOUR CLASS:
+  1. Scroll down to the GAME_DATA object in the <script> section
+  2. Edit the "sentences" array to change questions
+  3. Each sentence object needs:
+     - id: unique number
+     - type: "zero" or "first" (affects tag badge color)
+     - template: use {{verb}} where the blank should appear
+     - baseVerb: the base form shown to students in parentheses
+     - answers: array of acceptable answers (all will be marked correct)
+     - hint: grammar explanation shown on wrong answer
+     - tags: displayed as small badges above the sentence
+  4. Change pointsPerCorrect to adjust XP rewards
+  5. Change maxAttempts to adjust difficulty (default: 3)
+
+  ANIMATION CUSTOMIZATION:
+  1. Portal fire: search for @keyframes portalFlame in the <style> section
+  2. Change duration to speed up/slow down (default: 0.8s)
+  3. Change colors in :root CSS variables
+
+  TEACHER NOTES (подсказки для учителя):
+  - Zero Conditional: facts, rules, game mechanics (If + Present → Present)
+  - First Conditional: real future possibilities (If + Present → will + V1)
+  ===================================================================
+-->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Nether Portal: Conditional Challenge</title>
+<style>
+/* ===== RESET & BASE ===== */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  font-size: 16px;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  font-family: 'Segoe UI', 'Arial', sans-serif;
+  background: #1a0a2e;
+  color: #e8d5ff;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  overflow-x: hidden;
+  position: relative;
+}
+
+/* ===== BACKGROUND PORTAL EFFECT ===== */
+body::before {
+  content: '';
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: 
+    radial-gradient(ellipse at 30% 20%, rgba(123, 47, 190, 0.15) 0%, transparent 50%),
+    radial-gradient(ellipse at 70% 80%, rgba(180, 74, 255, 0.1) 0%, transparent 50%),
+    radial-gradient(ellipse at center, #1a0a2e 0%, #0a0512 100%);
+  z-index: -2;
+}
+
+/* ===== PIXEL FONT (CSS-only simulation) ===== */
+:root {
+  --pixel-font: 'Courier New', 'Consolas', monospace;
+  --obsidian-dark: #1a1a2e;
+  --obsidian-mid: #2a2a3e;
+  --obsidian-light: #3a3a4e;
+  --obsidian-border: #4a4a5e;
+  --portal-purple: #7b2fbe;
+  --portal-magenta: #b44aff;
+  --portal-deep: #5a1e9a;
+  --portal-glow: #d4a0ff;
+  --success-green: #4ade80;
+  --error-red: #f87171;
+  --amber: #fbbf24;
+  --pixel-size: 4px;
+}
+
+/* ===== PIXEL BORDER (Minecraft obsidian frame) ===== */
+.mc-pixel-border {
+  position: relative;
+  background: var(--obsidian-dark);
+  border: calc(var(--pixel-size) * 1) solid var(--obsidian-border);
+  box-shadow: 
+    inset calc(var(--pixel-size) * 1) calc(var(--pixel-size) * 1) 0 rgba(255,255,255,0.05),
+    inset calc(var(--pixel-size) * -1) calc(var(--pixel-size) * -1) 0 rgba(0,0,0,0.3),
+    0 0 0 calc(var(--pixel-size) * 1) var(--obsidian-border),
+    0 0 0 calc(var(--pixel-size) * 2) rgba(123, 47, 190, 0.2);
+}
+
+.mc-pixel-border::before,
+.mc-pixel-border::after {
+  content: '';
+  position: absolute;
+  width: calc(var(--pixel-size) * 2);
+  height: calc(var(--pixel-size) * 2);
+  background: var(--obsidian-border);
+}
+
+.mc-pixel-border::before {
+  top: calc(var(--pixel-size) * -1);
+  left: calc(var(--pixel-size) * -1);
+}
+
+.mc-pixel-border::after {
+  top: calc(var(--pixel-size) * -1);
+  right: calc(var(--pixel-size) * -1);
+}
+
+/* ===== MAIN CONTAINER ===== */
+.game-container {
+  width: 100%;
+  max-width: 640px;
+  padding: 24px;
+}
+
+@media (max-width: 480px) {
+  .game-container {
+    padding: 16px;
+  }
+}
+
+/* ===== HEADER ===== */
+.game-header {
+  text-align: center;
+  margin-bottom: 20px;
+}
+
+.game-title {
+  font-family: var(--pixel-font);
+  font-size: clamp(18px, 5vw, 26px);
+  color: var(--portal-magenta);
+  text-transform: uppercase;
+  letter-spacing: 3px;
+  text-shadow: 
+    0 0 10px var(--portal-purple),
+    2px 2px 0 #0a0512;
+  line-height: 1.3;
+}
+
+.game-level {
+  font-family: var(--pixel-font);
+  font-size: 12px;
+  color: var(--portal-glow);
+  margin-top: 6px;
+  letter-spacing: 2px;
+}
+
+/* ===== SOUND TOGGLE ===== */
+.sound-toggle {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  background: var(--obsidian-mid);
+  border: 2px solid var(--obsidian-border);
+  color: var(--text-primary);
+  padding: 8px 10px;
+  cursor: pointer;
+  font-size: 18px;
+  border-radius: 4px;
+  min-width: 44px;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.2s;
+}
+
+.sound-toggle:hover, .sound-toggle:focus {
+  background: var(--portal-deep);
+  outline: 2px solid var(--portal-magenta);
+  outline-offset: 2px;
+}
+
+/* ===== PROGRESS BAR (Obsidian Block Style) ===== */
+.progress-section {
+  margin-bottom: 16px;
+}
+
+.progress-label {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--pixel-font);
+  font-size: 12px;
+  color: var(--portal-glow);
+  margin-bottom: 6px;
+  letter-spacing: 1px;
+}
+
+.progress-track {
+  width: 100%;
+  height: 28px;
+  background: var(--obsidian-dark);
+  border: 3px solid var(--obsidian-border);
+  position: relative;
+  overflow: hidden;
+}
+
+/* Obsidian block grid pattern */
+.progress-track::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: repeating-linear-gradient(
+    90deg,
+    transparent,
+    transparent 26px,
+    rgba(0,0,0,0.3) 26px,
+    rgba(0,0,0,0.3) 28px
+  );
+  z-index: 2;
+  pointer-events: none;
+}
+
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(180deg, 
+    var(--portal-magenta) 0%, 
+    var(--portal-purple) 40%, 
+    var(--portal-deep) 100%
+  );
+  transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+  position: relative;
+  box-shadow: 0 0 12px var(--portal-purple);
+}
+
+.progress-fill::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 6px,
+    rgba(0,0,0,0.15) 6px,
+    rgba(0,0,0,0.15) 8px
+  );
+}
+
+/* ===== SCORE DISPLAY ===== */
+.score-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  background: rgba(90, 30, 154, 0.15);
+  border: 2px solid var(--obsidian-border);
+  margin-bottom: 16px;
+}
+
+.score-section {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.score-icon {
+  font-size: 18px;
+}
+
+.score-value {
+  font-family: var(--pixel-font);
+  font-size: 24px;
+  color: var(--amber);
+  text-shadow: 0 0 8px rgba(251, 191, 36, 0.5);
+}
+
+.score-label {
+  font-size: 12px;
+  color: var(--portal-glow);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.attempts-section {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.attempts-label {
+  font-size: 12px;
+  color: var(--portal-glow);
+  text-transform: uppercase;
+}
+
+.hearts-container {
+  display: flex;
+  gap: 3px;
+}
+
+.heart {
+  width: 16px;
+  height: 16px;
+  transition: all 0.3s;
+}
+
+.heart.lost {
+  opacity: 0.3;
+  filter: grayscale(1);
+}
+
+/* ===== TAG BADGES ===== */
+.tag-badges {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+
+.tag-badge {
+  font-family: var(--pixel-font);
+  font-size: 11px;
+  padding: 4px 10px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  border: 2px solid;
+}
+
+.tag-badge.zero {
+  background: rgba(74, 222, 128, 0.15);
+  color: var(--success-green);
+  border-color: rgba(74, 222, 128, 0.4);
+}
+
+.tag-badge.first {
+  background: rgba(96, 165, 250, 0.15);
+  color: #60a5fa;
+  border-color: rgba(96, 165, 250, 0.4);
+}
+
+.tag-badge.survival {
+  background: rgba(248, 113, 113, 0.15);
+  color: var(--error-red);
+  border-color: rgba(248, 113, 113, 0.4);
+}
+
+.tag-badge.crafting {
+  background: rgba(168, 85, 247, 0.15);
+  color: #a855f7;
+  border-color: rgba(168, 85, 247, 0.4);
+}
+
+.tag-badge.mechanic {
+  background: rgba(251, 191, 36, 0.15);
+  color: var(--amber);
+  border-color: rgba(251, 191, 36, 0.4);
+}
+
+.tag-badge.mob {
+  background: rgba(34, 197, 94, 0.15);
+  color: #22c55e;
+  border-color: rgba(34, 197, 94, 0.4);
+}
+
+.tag-badge.block {
+  background: rgba(156, 163, 175, 0.15);
+  color: #9ca3af;
+  border-color: rgba(156, 163, 175, 0.4);
+}
+
+.tag-badge.farming {
+  background: rgba(132, 204, 22, 0.15);
+  color: #84cc16;
+  border-color: rgba(132, 204, 22, 0.4);
+}
+
+.tag-badge.tame {
+  background: rgba(251, 146, 60, 0.15);
+  color: #fb923c;
+  border-color: rgba(251, 146, 60, 0.4);
+}
+
+.tag-badge.hunger {
+  background: rgba(244, 63, 94, 0.15);
+  color: #f43f5e;
+  border-color: rgba(244, 63, 94, 0.4);
+}
+
+.tag-badge.boss {
+  background: rgba(236, 72, 153, 0.15);
+  color: #ec4899;
+  border-color: rgba(236, 72, 153, 0.4);
+}
+
+/* ===== SENTENCE CARD ===== */
+.sentence-card {
+  background: var(--obsidian-dark);
+  border: 3px solid var(--obsidian-border);
+  padding: 20px;
+  margin-bottom: 16px;
+  min-height: 100px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.question-number {
+  font-family: var(--pixel-font);
+  font-size: 13px;
+  color: var(--portal-magenta);
+  margin-bottom: 10px;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+}
+
+.sentence-text {
+  font-size: clamp(17px, 4.5vw, 21px);
+  line-height: 1.6;
+  color: #f0e6ff;
+}
+
+.verb-highlight {
+  display: inline-block;
+  background: rgba(123, 47, 190, 0.25);
+  border: 2px solid var(--portal-purple);
+  padding: 2px 10px;
+  font-family: var(--pixel-font);
+  color: var(--portal-glow);
+  font-size: 0.9em;
+  vertical-align: baseline;
+  transition: all 0.3s;
+}
+
+.verb-highlight.correct {
+  background: rgba(74, 222, 128, 0.2);
+  border-color: var(--success-green);
+  color: var(--success-green);
+}
+
+.verb-highlight.incorrect {
+  background: rgba(248, 113, 113, 0.2);
+  border-color: var(--error-red);
+  color: var(--error-red);
+}
+
+/* ===== INPUT AREA ===== */
+.input-section {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.answer-input {
+  flex: 1;
+  padding: 14px 16px;
+  font-size: 18px;
+  font-family: var(--pixel-font);
+  background: var(--obsidian-dark);
+  border: 3px solid var(--obsidian-border);
+  color: #f0e6ff;
+  outline: none;
+  transition: border-color 0.3s, box-shadow 0.3s;
+  min-height: 52px;
+}
+
+.answer-input::placeholder {
+  color: var(--obsidian-light);
+  font-style: italic;
+}
+
+.answer-input:focus {
+  border-color: var(--portal-purple);
+  box-shadow: 0 0 0 3px rgba(123, 47, 190, 0.3);
+}
+
+.answer-input.error {
+  border-color: var(--error-red);
+  box-shadow: 0 0 0 3px rgba(248, 113, 113, 0.3);
+}
+
+.answer-input.success {
+  border-color: var(--success-green);
+  box-shadow: 0 0 0 3px rgba(74, 222, 128, 0.3);
+}
+
+.answer-input:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ===== IGNITE BUTTON (Flint & Steel style) ===== */
+.ignite-btn {
+  padding: 14px 22px;
+  font-family: var(--pixel-font);
+  font-size: 15px;
+  font-weight: bold;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: #fff;
+  background: linear-gradient(180deg, 
+    var(--portal-purple) 0%, 
+    var(--portal-deep) 100%
+  );
+  border: 3px solid var(--portal-magenta);
+  cursor: pointer;
+  transition: all 0.15s;
+  white-space: nowrap;
+  min-height: 52px;
+  min-width: 140px;
+  position: relative;
+  box-shadow: 
+    inset 0 -3px 0 rgba(0,0,0,0.3),
+    0 3px 0 rgba(0,0,0,0.2);
+}
+
+.ignite-btn::before {
+  content: '🔥 ';
+}
+
+.ignite-btn:hover:not(:disabled) {
+  background: linear-gradient(180deg, 
+    var(--portal-magenta) 0%, 
+    var(--portal-purple) 100%
+  );
+  transform: translateY(-2px);
+  box-shadow: 
+    inset 0 -3px 0 rgba(0,0,0,0.3),
+    0 5px 0 rgba(0,0,0,0.2),
+    0 0 15px var(--portal-purple);
+}
+
+.ignite-btn:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: 
+    inset 0 3px 0 rgba(0,0,0,0.3),
+    0 1px 0 rgba(0,0,0,0.2);
+}
+
+.ignite-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  filter: grayscale(0.5);
+}
+
+/* ===== FEEDBACK ===== */
+.feedback-area {
+  min-height: 60px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.feedback-msg {
+  font-family: var(--pixel-font);
+  font-size: 15px;
+  padding: 10px 14px;
+  text-align: center;
+  border: 2px solid;
+  width: 100%;
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 0.4s, transform 0.4s;
+}
+
+.feedback-msg.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.feedback-msg.success {
+  color: var(--success-green);
+  background: rgba(74, 222, 128, 0.1);
+  border-color: rgba(74, 222, 128, 0.4);
+}
+
+.feedback-msg.error {
+  color: var(--error-red);
+  background: rgba(248, 113, 113, 0.1);
+  border-color: rgba(248, 113, 113, 0.4);
+}
+
+.feedback-msg.info {
+  color: var(--amber);
+  background: rgba(251, 191, 36, 0.1);
+  border-color: rgba(251, 191, 36, 0.4);
+}
+
+.hint-box {
+  font-size: 13px;
+  color: var(--portal-glow);
+  text-align: center;
+  font-style: italic;
+  opacity: 0;
+  max-height: 0;
+  overflow: hidden;
+  transition: opacity 0.4s, max-height 0.4s;
+  padding: 0 10px;
+}
+
+.hint-box.visible {
+  opacity: 1;
+  max-height: 80px;
+  margin-top: 8px;
+}
+
+/* ===== SKIP BUTTON ===== */
+.skip-btn {
+  display: block;
+  width: 100%;
+  margin-top: 12px;
+  padding: 10px;
+  font-family: var(--pixel-font);
+  font-size: 13px;
+  color: var(--portal-glow);
+  background: transparent;
+  border: 2px dashed var(--obsidian-border);
+  cursor: pointer;
+  transition: all 0.2s;
+  min-height: 44px;
+}
+
+.skip-btn:hover {
+  border-color: var(--portal-purple);
+  color: var(--text-primary);
+  background: rgba(123, 47, 190, 0.1);
+}
+
+/* ===== PORTAL FIRE ANIMATION ===== */
+@keyframes portalFlame {
+  0%, 100% { 
+    transform: scaleY(1) scaleX(1); 
+    opacity: 0.7; 
+    filter: blur(0px);
+  }
+  25% { 
+    transform: scaleY(1.2) scaleX(0.9); 
+    opacity: 0.9; 
+    filter: blur(1px);
+  }
+  50% { 
+    transform: scaleY(0.8) scaleX(1.1); 
+    opacity: 0.5; 
+    filter: blur(0px);
+  }
+  75% { 
+    transform: scaleY(1.1) scaleX(0.95); 
+    opacity: 0.8; 
+    filter: blur(1px);
+  }
+}
+
+.portal-fire {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: -1;
+  overflow: hidden;
+}
+
+.fire-particle {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  background: var(--portal-magenta);
+  border-radius: 50%;
+  opacity: 0;
+}
+
+@keyframes fireRise {
+  0% {
+    transform: translateY(0) scale(1);
+    opacity: 0.8;
+  }
+  50% {
+    opacity: 0.5;
+    transform: translateY(-50vh) scale(0.6);
+  }
+  100% {
+    transform: translateY(-100vh) scale(0);
+    opacity: 0;
+  }
+}
+
+/* ===== ANIMATIONS ===== */
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  15% { transform: translateX(-6px); }
+  30% { transform: translateX(6px); }
+  45% { transform: translateX(-4px); }
+  60% { transform: translateX(4px); }
+  75% { transform: translateX(-2px); }
+  85% { transform: translateX(2px); }
+}
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(15px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pulseGlow {
+  0%, 100% {
+    box-shadow: 0 0 10px var(--portal-purple);
+  }
+  50% {
+    box-shadow: 0 0 25px var(--portal-magenta), 0 0 40px var(--portal-purple);
+  }
+}
+
+@keyframes scorePop {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.3); }
+  100% { transform: scale(1); }
+}
+
+.shake {
+  animation: shake 0.4s ease-in-out;
+}
+
+.fade-in-up {
+  animation: fadeInUp 0.5s ease-out;
+}
+
+.pulse-glow {
+  animation: pulseGlow 0.8s ease-in-out;
+}
+
+.score-pop {
+  animation: scorePop 0.4s ease-in-out;
+}
+
+/* ===== END SCREEN ===== */
+.end-screen {
+  display: none;
+  text-align: center;
+  padding: 30px 20px;
+}
+
+.end-screen.visible {
+  display: block;
+}
+
+.end-title {
+  font-family: var(--pixel-font);
+  font-size: clamp(22px, 6vw, 32px);
+  color: var(--portal-magenta);
+  text-transform: uppercase;
+  letter-spacing: 3px;
+  text-shadow: 
+    0 0 15px var(--portal-purple),
+    2px 2px 0 #0a0512;
+  margin-bottom: 12px;
+}
+
+.end-score {
+  font-family: var(--pixel-font);
+  font-size: 56px;
+  color: var(--amber);
+  text-shadow: 0 0 20px rgba(251, 191, 36, 0.6);
+  margin-bottom: 6px;
+}
+
+.end-xp-label {
+  font-size: 14px;
+  color: var(--portal-glow);
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  margin-bottom: 24px;
+}
+
+.end-message {
+  font-size: 16px;
+  color: var(--text-primary);
+  margin-bottom: 24px;
+  line-height: 1.5;
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-bottom: 28px;
+}
+
+.stat-card {
+  background: var(--obsidian-mid);
+  border: 2px solid var(--obsidian-border);
+  padding: 14px 8px;
+}
+
+.stat-value {
+  font-family: var(--pixel-font);
+  font-size: 28px;
+  color: var(--portal-glow);
+}
+
+.stat-label {
+  font-size: 11px;
+  color: var(--portal-glow);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin-top: 4px;
+}
+
+.play-again-btn {
+  display: inline-block;
+  padding: 16px 36px;
+  font-family: var(--pixel-font);
+  font-size: 18px;
+  font-weight: bold;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  color: #fff;
+  background: linear-gradient(180deg, 
+    var(--portal-purple) 0%, 
+    var(--portal-deep) 100%
+  );
+  border: 3px solid var(--portal-magenta);
+  cursor: pointer;
+  transition: all 0.15s;
+  min-height: 56px;
+  box-shadow: 
+    inset 0 -3px 0 rgba(0,0,0,0.3),
+    0 3px 0 rgba(0,0,0,0.2);
+}
+
+.play-again-btn:hover {
+  background: linear-gradient(180deg, 
+    var(--portal-magenta) 0%, 
+    var(--portal-purple) 100%
+  );
+  transform: translateY(-2px);
+  box-shadow: 
+    inset 0 -3px 0 rgba(0,0,0,0.3),
+    0 5px 0 rgba(0,0,0,0.2),
+    0 0 20px var(--portal-purple);
+}
+
+.play-again-btn:active {
+  transform: translateY(1px);
+  box-shadow: 
+    inset 0 3px 0 rgba(0,0,0,0.3),
+    0 1px 0 rgba(0,0,0,0.2);
+}
+
+/* ===== LOADING SCREEN ===== */
+.loading-screen {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: #0a0512;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  transition: opacity 0.5s;
+}
+
+.loading-screen.hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.loading-text {
+  font-family: var(--pixel-font);
+  font-size: 18px;
+  color: var(--portal-magenta);
+  margin-top: 16px;
+  animation: pulseGlow 1.5s infinite;
+}
+
+.loading-bar-track {
+  width: 200px;
+  height: 20px;
+  background: var(--obsidian-dark);
+  border: 2px solid var(--obsidian-border);
+  margin-top: 12px;
+  overflow: hidden;
+}
+
+.loading-bar-fill {
+  height: 100%;
+  background: var(--portal-magenta);
+  width: 0%;
+  transition: width 0.3s;
+}
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 520px) {
+  .input-section {
+    flex-direction: column;
+  }
+  
+  .ignite-btn {
+    width: 100%;
+  }
+  
+  .stats-grid {
+    grid-template-columns: 1fr;
+  }
+  
+  .score-bar {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+}
+
+@media (min-width: 768px) {
+  .game-container {
+    padding: 32px;
+  }
+}
+
+/* ===== ACCESSIBILITY ===== */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+:focus-visible {
+  outline: 3px solid var(--portal-magenta);
+  outline-offset: 2px;
+}
+
+/* ===== MINECRAFT DECORATIVE PIXELS ===== */
+.mc-corner-tl, .mc-corner-tr, .mc-corner-bl, .mc-corner-br {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  background: var(--obsidian-border);
+}
+
+.mc-corner-tl { top: -8px; left: -8px; }
+.mc-corner-tr { top: -8px; right: -8px; }
+.mc-corner-bl { bottom: -8px; left: -8px; }
+.mc-corner-br { bottom: -8px; right: -8px; }
+</style>
+</head>
+<body>
+
+<!-- Loading Screen -->
+<div class="loading-screen" id="loadingScreen">
+  <div class="loading-text">Entering the Nether...</div>
+  <div class="loading-bar-track">
+    <div class="loading-bar-fill" id="loadingBar"></div>
+  </div>
+</div>
+
+<!-- Background Fire -->
+<div class="portal-fire" id="portalFire" aria-hidden="true"></div>
+
+<!-- Main Game -->
+<main class="game-container mc-pixel-border" role="main" aria-label="Nether Portal Conditional Challenge">
+  <!-- Pixel corners -->
+  <div class="mc-corner-tl" aria-hidden="true"></div>
+  <div class="mc-corner-tr" aria-hidden="true"></div>
+  <div class="mc-corner-bl" aria-hidden="true"></div>
+  <div class="mc-corner-br" aria-hidden="true"></div>
+
+  <!-- Sound Toggle -->
+  <button class="sound-toggle" id="soundToggle" aria-label="Toggle sound">
+    🔊
+  </button>
+
+  <!-- Header -->
+  <header class="game-header">
+    <h1 class="game-title">⬛ Nether Portal ⬛<br><span style="font-size:0.7em; color:#d4a0ff;">Conditional Challenge</span></h1>
+    <div class="game-level">Level A2–B1</div>
+  </header>
+
+  <!-- Progress -->
+  <section class="progress-section" aria-label="Progress">
+    <div class="progress-label">
+      <span id="progressText">Question 1 / 10</span>
+      <span id="portalStatus">Portal: Inactive</span>
+    </div>
+    <div class="progress-track" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100">
+      <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+    </div>
+  </section>
+
+  <!-- Score Bar -->
+  <section class="score-bar" aria-label="Score and attempts">
+    <div class="score-section">
+      <span class="score-icon">⚡</span>
+      <span class="score-value" id="scoreDisplay">0</span>
+      <span class="score-label">XP</span>
+    </div>
+    <div class="attempts-section">
+      <span class="attempts-label">HP:</span>
+      <div class="hearts-container" id="heartsContainer" aria-label="Attempts remaining">
+        <!-- Hearts injected by JS -->
+      </div>
+    </div>
+  </section>
+
+  <!-- Game Area -->
+  <section id="gameArea">
+    <!-- Tags -->
+    <div class="tag-badges" id="tagBadges" aria-hidden="true"></div>
+
+    <!-- Sentence -->
+    <div class="sentence-card fade-in-up" id="sentenceCard">
+      <div class="question-number" id="questionNumber">Question #1</div>
+      <p class="sentence-text" id="sentenceText">Loading portal...</p>
+    </div>
+
+    <!-- Input -->
+    <div class="input-section">
+      <input 
+        type="text" 
+        class="answer-input" 
+        id="answerInput" 
+        placeholder="Type the correct verb form..."
+        autocomplete="off"
+        autocapitalize="off"
+        autocorrect="off"
+        spellcheck="false"
+        inputmode="text"
+        aria-label="Type your answer here"
+      >
+      <button class="ignite-btn" id="igniteBtn" aria-label="Ignite Portal - Submit Answer">
+        Ignite Portal
+      </button>
+    </div>
+
+    <!-- Feedback -->
+    <div class="feedback-area" id="feedbackArea" aria-live="polite" aria-atomic="true">
+      <div class="feedback-msg" id="feedbackMsg"></div>
+      <div class="hint-box" id="hintBox"></div>
+    </div>
+
+    <!-- Skip -->
+    <button class="skip-btn" id="skipBtn" aria-label="Skip this question">
+      Skip → Show Answer
+    </button>
+  </section>
+
+  <!-- End Screen -->
+  <section class="end-screen" id="endScreen" aria-label="Game results">
+    <h2 class="end-title">⬛ Portal Closed ⬛</h2>
+    <div class="end-score" id="endScore">0</div>
+    <div class="end-xp-label">Total XP Earned</div>
+    <div class="end-message" id="endMessage"></div>
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-value" id="endCorrect">0</div>
+        <div class="stat-label">Correct</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="endTotal">10</div>
+        <div class="stat-label">Total</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="endAccuracy">0%</div>
+        <div class="stat-label">Accuracy</div>
+      </div>
+    </div>
+    <button class="play-again-btn" id="playAgainBtn" aria-label="Play again">
+      ⚔️ Play Again
+    </button>
+  </section>
+</main>
+
+<script>
+/* ===================================================================
+   GAME DATA
+   Edit this section to customize questions for your class.
+   
+   Each sentence object needs:
+   - id: unique number
+   - type: "zero" or "first" (affects tag badge styling)
+   - template: use {{verb}} where the blank should appear
+   - baseVerb: the base form shown in parentheses
+   - answers: array of acceptable answers (case-insensitive)
+   - hint: grammar explanation shown on wrong answer
+   - tags: displayed as colored badges
+   
+   To add more questions, simply add new objects to the array.
+   =================================================================== */
+var GAME_DATA = {
+  gameTitle: "Nether Portal: Conditional Challenge",
+  level: "A2-B1",
+  pointsPerCorrect: 10,
+  maxAttempts: 3,
+  sentences: [
+    {
+      id: 1,
+      type: "zero",
+      template: "If you touch lava, you {{verb}} damaged.",
+      baseVerb: "get",
+      answers: ["get"],
+      hint: "Zero Conditional: If + Present Simple → Present Simple (fact/rule)",
+      tags: ["survival", "zero"]
+    },
+    {
+      id: 2,
+      type: "first",
+      template: "If you mine diamonds today, you {{verb}} a strong sword.",
+      baseVerb: "craft",
+      answers: ["will craft", "'ll craft"],
+      hint: "First Conditional: If + Present Simple → will + V1 (future plan)",
+      tags: ["crafting", "first"]
+    },
+    {
+      id: 3,
+      type: "zero",
+      template: "When you sleep in bed, the night {{verb}}.",
+      baseVerb: "skip",
+      answers: ["skips", "is skipped"],
+      hint: "Zero Conditional: game mechanic → Present Simple",
+      tags: ["mechanic", "zero"]
+    },
+    {
+      id: 4,
+      type: "first",
+      template: "If you don't light your house, creepers {{verb}} inside.",
+      baseVerb: "spawn",
+      answers: ["will spawn", "'ll spawn"],
+      hint: "First Conditional: warning about possible future result",
+      tags: ["mob", "first"]
+    },
+    {
+      id: 5,
+      type: "zero",
+      template: "If you mix water and lava, you {{verb}} cobblestone.",
+      baseVerb: "get",
+      answers: ["get"],
+      hint: "Zero Conditional: always true in Minecraft",
+      tags: ["block", "zero"]
+    },
+    {
+      id: 6,
+      type: "first",
+      template: "If we build an automatic farm, we {{verb}} enough food.",
+      baseVerb: "have",
+      answers: ["will have", "'ll have"],
+      hint: "First Conditional: real future possibility",
+      tags: ["farming", "first"]
+    },
+    {
+      id: 7,
+      type: "zero",
+      template: "When you tame a wolf with bones, it {{verb}} your pet.",
+      baseVerb: "become",
+      answers: ["becomes"],
+      hint: "Zero Conditional: game rule → Present Simple (3rd person -s)",
+      tags: ["tame", "zero"]
+    },
+    {
+      id: 8,
+      type: "first",
+      template: "If you fall from a high place without water, you {{verb}} seriously damaged.",
+      baseVerb: "get",
+      answers: ["get"],
+      hint: "First Conditional: warning about a specific future situation",
+      tags: ["survival", "first"]
+    },
+    {
+      id: 9,
+      type: "zero",
+      template: "If you don't eat food, your hunger bar {{verb}} down.",
+      baseVerb: "go",
+      answers: ["goes"],
+      hint: "Zero Conditional: game mechanic → Present Simple",
+      tags: ["hunger", "zero"]
+    },
+    {
+      id: 10,
+      type: "first",
+      template: "If you defeat the Ender Dragon, you {{verb}} the End credits.",
+      baseVerb: "see",
+      answers: ["will see", "'ll see"],
+      hint: "First Conditional: future result of an action",
+      tags: ["boss", "first"]
+    }
+  ]
+};
+
+/* ===================================================================
+   SOUND SYSTEM (Web Audio API)
+   Generates sounds programmatically - no external files needed.
+   =================================================================== */
+var SoundEngine = {
+  context: null,
+  enabled: true,
+
+  init: function() {
+    try {
+      this.context = new (window.AudioContext || window.webkitAudioContext)();
+    } catch (e) {
+      this.enabled = false;
+    }
+  },
+
+  resume: function() {
+    if (this.context && this.context.state === 'suspended') {
+      this.context.resume();
+    }
+  },
+
+  playTone: function(frequency, duration, type, volume) {
+    if (!this.enabled || !this.context) return;
+    this.resume();
+    var osc = this.context.createOscillator();
+    var gain = this.context.createGain();
+    osc.connect(gain);
+    gain.connect(this.context.destination);
+    osc.frequency.value = frequency;
+    osc.type = type || 'sine';
+    gain.gain.setValueAtTime(volume || 0.1, this.context.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, this.context.currentTime + duration);
+    osc.start(this.context.currentTime);
+    osc.stop(this.context.currentTime + duration);
+  },
+
+  playNoise: function(duration, volume) {
+    if (!this.enabled || !this.context) return;
+    this.resume();
+    var bufferSize = this.context.sampleRate * duration;
+    var buffer = this.context.createBuffer(1, bufferSize, this.context.sampleRate);
+    var data = buffer.getChannelData(0);
+    var i;
+    for (i = 0; i < bufferSize; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufferSize, 2);
+    }
+    var source = this.context.createBufferSource();
+    source.buffer = buffer;
+    var gain = this.context.createGain();
+    var filter = this.context.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.value = 3000;
+    source.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.context.destination);
+    gain.gain.setValueAtTime(volume || 0.15, this.context.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, this.context.currentTime + duration);
+    source.start(this.context.currentTime);
+  },
+
+  click: function() {
+    this.playTone(800, 0.06, 'sine', 0.08);
+  },
+
+  spark: function() {
+    this.playNoise(0.12, 0.12);
+  },
+
+  success: function() {
+    var self = this;
+    var notes = [523.25, 659.25, 783.99, 1046.5];
+    notes.forEach(function(freq, idx) {
+      setTimeout(function() {
+        self.playTone(freq, 0.2, 'sine', 0.1);
+      }, idx * 100);
+    });
+  },
+
+  error: function() {
+    this.playTone(200, 0.2, 'sawtooth', 0.08);
+    setTimeout(function() {
+      SoundEngine.playTone(150, 0.15, 'sawtooth', 0.06);
+    }, 100);
+  },
+
+  portalOpen: function() {
+    var self = this;
+    var freqs = [220, 277.18, 329.63, 440, 554.37, 659.25];
+    freqs.forEach(function(freq, idx) {
+      setTimeout(function() {
+        self.playTone(freq, 0.15, 'sine', 0.06);
+      }, idx * 60);
+    });
+  },
+
+  toggle: function() {
+    this.enabled = !this.enabled;
+    return this.enabled;
+  }
+};
+
+/* ===================================================================
+   FIRE PARTICLE SYSTEM
+   Creates floating purple particles for background atmosphere.
+   =================================================================== */
+var FireParticles = {
+  container: null,
+  active: false,
+  interval: null,
+
+  init: function(containerEl) {
+    this.container = containerEl;
+  },
+
+  start: function() {
+    if (this.active) return;
+    this.active = true;
+    this.interval = setInterval(function() {
+      if (!FireParticles.active) return;
+      FireParticles.spawn();
+    }, 150);
+  },
+
+  stop: function() {
+    this.active = false;
+    if (this.interval) {
+      clearInterval(this.interval);
+      this.interval = null;
+    }
+    var particles = this.container.querySelectorAll('.fire-particle');
+    particles.forEach(function(p) {
+      p.style.transition = 'opacity 0.5s';
+      p.style.opacity = '0';
+      setTimeout(function() { p.remove(); }, 500);
+    });
+  },
+
+  spawn: function() {
+    if (!this.container) return;
+    var el = document.createElement('div');
+    el.className = 'fire-particle';
+    el.style.left = (Math.random() * 100) + '%';
+    el.style.bottom = '-10px';
+    var size = 6 + Math.random() * 8;
+    el.style.width = size + 'px';
+    el.style.height = size + 'px';
+    el.style.animation = 'fireRise ' + (3 + Math.random() * 5) + 's ease-out forwards';
+    var colorChoice = Math.random();
+    if (colorChoice < 0.3) {
+      el.style.background = '#b44aff';
+    } else if (colorChoice < 0.6) {
+      el.style.background = '#7b2fbe';
+    } else if (colorChoice < 0.8) {
+      el.style.background = '#5a1e9a';
+    } else {
+      el.style.background = '#d4a0ff';
+    }
+    this.container.appendChild(el);
+    setTimeout(function() {
+      if (el.parentNode) el.remove();
+    }, 8500);
+  }
+};
+
+/* ===================================================================
+   STORAGE MANAGER
+   Handles localStorage for saving game progress.
+   =================================================================== */
+var SaveSystem = {
+  key: 'netherPortal_conditionalGame_v1',
+
+  save: function(state) {
+    try {
+      localStorage.setItem(this.key, JSON.stringify(state));
+    } catch (e) {
+      // Storage not available
+    }
+  },
+
+  load: function() {
+    try {
+      var raw = localStorage.getItem(this.key);
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) {
+      return null;
+    }
+  },
+
+  clear: function() {
+    try {
+      localStorage.removeItem(this.key);
+    } catch (e) {
+      // Ignore
+    }
+  }
+};
+
+/* ===================================================================
+   SVG HEART
+   Returns inline SVG for heart icon (Minecraft style).
+   =================================================================== */
+function heartSVG(isFull) {
+  var fill = isFull ? '#f87171' : '#4a4a5e';
+  return '<svg class="heart" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">' +
+    '<path d="M8 14s-5.5-3.5-5.5-7.5C2.5 4 4 2.5 5.5 2.5c1 0 2 .5 2.5 1.5.5-1 1.5-1.5 2.5-1.5C12 2.5 13.5 4 13.5 6.5 13.5 10.5 8 14 8 14z" fill="' + fill + '" stroke="#0a0512" stroke-width="1"/>' +
+    '</svg>';
+}
+
+/* ===================================================================
+   MAIN GAME ENGINE
+   =================================================================== */
+var Game = {
+  currentIndex: 0,
+  score: 0,
+  attemptsLeft: GAME_DATA.maxAttempts,
+  correctCount: 0,
+  totalAnswered: 0,
+  isTransitioning: false,
+  soundEnabled: true,
+
+  // DOM element cache
+  dom: {},
+
+  init: function() {
+    // Cache all DOM elements
+    this.dom = {
+      loadingScreen: document.getElementById('loadingScreen'),
+      loadingBar: document.getElementById('loadingBar'),
+      portalFire: document.getElementById('portalFire'),
+      progressText: document.getElementById('progressText'),
+      portalStatus: document.getElementById('portalStatus'),
+      progressFill: document.getElementById('progressFill'),
+      scoreDisplay: document.getElementById('scoreDisplay'),
+      heartsContainer: document.getElementById('heartsContainer'),
+      tagBadges: document.getElementById('tagBadges'),
+      questionNumber: document.getElementById('questionNumber'),
+      sentenceText: document.getElementById('sentenceText'),
+      sentenceCard: document.getElementById('sentenceCard'),
+      answerInput: document.getElementById('answerInput'),
+      igniteBtn: document.getElementById('igniteBtn'),
+      feedbackMsg: document.getElementById('feedbackMsg'),
+      hintBox: document.getElementById('hintBox'),
+      skipBtn: document.getElementById('skipBtn'),
+      gameArea: document.getElementById('gameArea'),
+      endScreen: document.getElementById('endScreen'),
+      endScore: document.getElementById('endScore'),
+      endMessage: document.getElementById('endMessage'),
+      endCorrect: document.getElementById('endCorrect'),
+      endTotal: document.getElementById('endTotal'),
+      endAccuracy: document.getElementById('endAccuracy'),
+      playAgainBtn: document.getElementById('playAgainBtn'),
+      soundToggle: document.getElementById('soundToggle')
+    };
+
+    // Initialize systems
+    SoundEngine.init();
+    FireParticles.init(this.dom.portalFire);
+
+    // Bind events
+    this.bindEvents();
+
+    // Load saved state
+    this.loadSavedState();
+
+    // Render hearts
+    this.renderHearts();
+
+    // Animate loading bar
+    this.animateLoading();
+  },
+
+  animateLoading: function() {
+    var bar = this.dom.loadingBar;
+    var progress = 0;
+    var interval = setInterval(function() {
+      progress += Math.random() * 25 + 10;
+      if (progress >= 100) {
+        progress = 100;
+        clearInterval(interval);
+        setTimeout(function() {
+          Game.dom.loadingScreen.classList.add('hidden');
+          Game.renderQuestion();
+          FireParticles.start();
+        }, 300);
+      }
+      bar.style.width = progress + '%';
+    }, 150);
+  },
+
+  bindEvents: function() {
+    var self = this;
+
+    // Submit button
+    this.dom.igniteBtn.addEventListener('click', function() {
+      self.submitAnswer();
+    });
+
+    // Enter key
+    this.dom.answerInput.addEventListener('keydown', function(e) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        self.submitAnswer();
+      }
+    });
+
+    // Skip button
+    this.dom.skipBtn.addEventListener('click', function() {
+      self.skipQuestion();
+    });
+
+    // Play again
+    this.dom.playAgainBtn.addEventListener('click', function() {
+      self.restartGame();
+    });
+
+    // Sound toggle
+    this.dom.soundToggle.addEventListener('click', function() {
+      self.soundEnabled = SoundEngine.toggle();
+      this.textContent = self.soundEnabled ? '🔊' : '🔇';
+      this.setAttribute('aria-label', self.soundEnabled ? 'Sound is on. Click to turn off.' : 'Sound is off. Click to turn on.');
+      if (self.soundEnabled) SoundEngine.click();
+    });
+
+    // Resume audio context on first interaction
+    var resumeHandler = function() {
+      SoundEngine.resume();
+    };
+    document.addEventListener('touchstart', resumeHandler, { once: true });
+    document.addEventListener('mousedown', resumeHandler, { once: true });
+    document.addEventListener('keydown', resumeHandler, { once: true });
+  },
+
+  loadSavedState: function() {
+    var saved = SaveSystem.load();
+    if (saved && saved.currentIndex < GAME_DATA.sentences.length) {
+      this.currentIndex = saved.currentIndex;
+      this.score = saved.score || 0;
+      this.correctCount = saved.correctCount || 0;
+      this.totalAnswered = saved.totalAnswered || 0;
+    } else {
+      this.currentIndex = 0;
+      this.score = 0;
+      this.correctCount = 0;
+      this.totalAnswered = 0;
+    }
+    this.attemptsLeft = GAME_DATA.maxAttempts;
+    this.updateUI();
+  },
+
+  saveState: function() {
+    SaveSystem.save({
+      currentIndex: this.currentIndex,
+      score: this.score,
+      correctCount: this.correctCount,
+      totalAnswered: this.totalAnswered
+    });
+  },
+
+  updateUI: function() {
+    var total = GAME_DATA.sentences.length;
+    var pct = Math.round((this.currentIndex / total) * 100);
+
+    this.dom.progressText.textContent = 'Question ' + (this.currentIndex + 1) + ' / ' + total;
+    this.dom.progressFill.style.width = pct + '%';
+    this.dom.progressFill.parentElement.setAttribute('aria-valuenow', pct);
+    this.dom.scoreDisplay.textContent = this.score;
+
+    if (this.currentIndex >= total) {
+      this.dom.portalStatus.textContent = 'Portal: Closed';
+    } else {
+      this.dom.portalStatus.textContent = 'Portal: Active';
+    }
+  },
+
+  renderHearts: function() {
+    this.dom.heartsContainer.innerHTML = '';
+    var i;
+    for (i = 0; i < GAME_DATA.maxAttempts; i++) {
+      var div = document.createElement('div');
+      div.innerHTML = heartSVG(i < this.attemptsLeft);
+      this.dom.heartsContainer.appendChild(div.firstElementChild);
+    }
+  },
+
+  renderQuestion: function() {
+    if (this.currentIndex >= GAME_DATA.sentences.length) {
+      this.showEndScreen();
+      return;
+    }
+
+    var sentence = GAME_DATA.sentences[this.currentIndex];
+    
+    // Build sentence with verb highlight
+    var parts = sentence.template.split('{{verb}}');
+    var html = parts[0] + '<span class="verb-highlight" id="verbHighlight">' + sentence.baseVerb.toUpperCase() + '</span>' + (parts[1] || '');
+    
+    this.dom.questionNumber.textContent = 'Question #' + sentence.id;
+    this.dom.sentenceText.innerHTML = html;
+    
+    // Reset input
+    this.dom.answerInput.value = '';
+    this.dom.answerInput.className = 'answer-input';
+    this.dom.answerInput.disabled = false;
+    this.dom.igniteBtn.disabled = false;
+
+    // Clear feedback
+    this.dom.feedbackMsg.className = 'feedback-msg';
+    this.dom.feedbackMsg.textContent = '';
+    this.dom.hintBox.className = 'hint-box';
+    this.dom.hintBox.textContent = '';
+
+    // Render tags
+    this.renderTags(sentence.tags);
+
+    // Animate card
+    this.dom.sentenceCard.classList.remove('fade-in-up');
+    void this.dom.sentenceCard.offsetWidth;
+    this.dom.sentenceCard.classList.add('fade-in-up');
+
+    // Reset attempts
+    this.attemptsLeft = GAME_DATA.maxAttempts;
+    this.renderHearts();
+    this.updateUI();
+    this.saveState();
+
+    // Focus input
+    setTimeout(function() {
+      Game.dom.answerInput.focus();
+    }, 200);
+  },
+
+  renderTags: function(tags) {
+    this.dom.tagBadges.innerHTML = '';
+    tags.forEach(function(tag) {
+      var span = document.createElement('span');
+      span.className = 'tag-badge ' + tag;
+      span.textContent = tag;
+      this.dom.tagBadges.appendChild(span);
+    }.bind(this));
+  },
+
+  submitAnswer: function() {
+    if (this.isTransitioning) return;
+
+    var input = this.dom.answerInput.value.trim();
+    if (!input) {
+      this.dom.answerInput.focus();
+      return;
+    }
+
+    SoundEngine.spark();
+    this.isTransitioning = true;
+
+    var sentence = GAME_DATA.sentences[this.currentIndex];
+    var isCorrect = this.validateAnswer(input, sentence.answers);
+
+    if (isCorrect) {
+      this.handleCorrect(sentence);
+    } else {
+      this.handleWrong(sentence);
+    }
+  },
+
+  validateAnswer: function(input, validAnswers) {
+    var normalized = input.toLowerCase().replace(/\s+/g, ' ').trim();
+    var i;
+    for (i = 0; i < validAnswers.length; i++) {
+      if (validAnswers[i].toLowerCase().replace(/\s+/g, ' ').trim() === normalized) {
+        return true;
+      }
+    }
+    return false;
+  },
+
+  handleCorrect: function(sentence) {
+    var self = this;
+    this.correctCount++;
+    this.totalAnswered++;
+    this.score += GAME_DATA.pointsPerCorrect;
+
+    // Update verb highlight
+    var verbEl = document.getElementById('verbHighlight');
+    if (verbEl) {
+      verbEl.textContent = sentence.answers[0];
+      verbEl.classList.add('correct');
+    }
+
+    // Style input
+    this.dom.answerInput.className = 'answer-input success';
+    this.dom.answerInput.disabled = true;
+    this.dom.igniteBtn.disabled = true;
+
+    // Show feedback
+    this.showFeedback('success', '✅ Portal lit! +' + GAME_DATA.pointsPerCorrect + ' XP');
+
+    // Animate score
+    this.dom.scoreDisplay.textContent = this.score;
+    this.dom.scoreDisplay.classList.add('score-pop');
+    setTimeout(function() {
+      self.dom.scoreDisplay.classList.remove('score-pop');
+    }, 400);
+
+    SoundEngine.success();
+    this.saveState();
+
+    // Next question
+    setTimeout(function() {
+      self.isTransitioning = false;
+      self.currentIndex++;
+      self.renderQuestion();
+    }, 1500);
+  },
+
+  handleWrong: function(sentence) {
+    var self = this;
+    this.attemptsLeft--;
+
+    SoundEngine.error();
+
+    // Shake input
+    this.dom.answerInput.classList.add('shake');
+    this.dom.answerInput.classList.add('error');
+    setTimeout(function() {
+      self.dom.answerInput.classList.remove('shake');
+      self.dom.answerInput.classList.remove('error');
+    }, 450);
+
+    // Flash verb highlight
+    var verbEl = document.getElementById('verbHighlight');
+    if (verbEl) {
+      verbEl.classList.add('incorrect');
+      setTimeout(function() {
+        verbEl.classList.remove('incorrect');
+      }, 500);
+    }
+
+    // Update hearts
+    this.renderHearts();
+
+    if (this.attemptsLeft > 0) {
+      // Still have attempts
+      this.showFeedback('error', '❌ Spark missed. Try again. (' + this.attemptsLeft + ' ' + (this.attemptsLeft === 1 ? 'attempt' : 'attempts') + ' left)');
+      this.showHint(sentence.hint);
+      this.dom.answerInput.value = '';
+      this.dom.answerInput.focus();
+      this.isTransitioning = false;
+    } else {
+      // Out of attempts
+      this.totalAnswered++;
+      this.showFeedback('error', '💥 Portal fizzled! Correct: ' + sentence.answers[0]);
+      this.showHint(sentence.hint);
+
+      if (verbEl) {
+        verbEl.textContent = sentence.answers[0];
+        verbEl.classList.add('correct');
+      }
+
+      this.dom.answerInput.disabled = true;
+      this.dom.igniteBtn.disabled = true;
+
+      this.saveState();
+
+      setTimeout(function() {
+        self.isTransitioning = false;
+        self.currentIndex++;
+        self.renderQuestion();
+      }, 2500);
+    }
+  },
+
+  skipQuestion: function() {
+    if (this.isTransitioning) return;
+    this.isTransitioning = true;
+
+    var sentence = GAME_DATA.sentences[this.currentIndex];
+    this.totalAnswered++;
+
+    var verbEl = document.getElementById('verbHighlight');
+    if (verbEl) {
+      verbEl.textContent = sentence.answers[0];
+      verbEl.classList.add('correct');
+    }
+
+    this.dom.answerInput.disabled = true;
+    this.dom.igniteBtn.disabled = true;
+
+    this.showFeedback('info', '⚠️ Skipped. Answer: ' + sentence.answers[0]);
+    this.showHint(sentence.hint);
+
+    SoundEngine.click();
+    this.saveState();
+
+    var self = this;
+    setTimeout(function() {
+      self.isTransitioning = false;
+      self.currentIndex++;
+      self.renderQuestion();
+    }, 2000);
+  },
+
+  showFeedback: function(type, message) {
+    var el = this.dom.feedbackMsg;
+    el.className = 'feedback-msg ' + type + ' visible';
+    el.textContent = message;
+  },
+
+  showHint: function(hint) {
+    var el = this.dom.hintBox;
+    el.textContent = '💡 ' + hint;
+    el.className = 'hint-box visible';
+  },
+
+  showEndScreen: function() {
+    FireParticles.stop();
+    this.dom.gameArea.style.display = 'none';
+    this.dom.endScreen.classList.add('visible');
+
+    var total = GAME_DATA.sentences.length;
+    var accuracy = total > 0 ? Math.round((this.correctCount / total) * 100) : 0;
+
+    this.dom.endScore.textContent = this.score;
+    this.dom.endCorrect.textContent = this.correctCount;
+    this.dom.endTotal.textContent = total;
+    this.dom.endAccuracy.textContent = accuracy + '%';
+
+    // Performance message
+    var msg = '';
+    if (accuracy >= 90) {
+      msg = '🏆 Nether Master! You conquered the portal!';
+    } else if (accuracy >= 70) {
+      msg = '⚔️ Well fought, warrior! Impressive work!';
+    } else if (accuracy >= 50) {
+      msg = '🛡️ Good effort! Keep practicing your conditionals!';
+    } else {
+      msg = '📚 The Nether is tough! Keep training and try again!';
+    }
+    this.dom.endMessage.textContent = msg;
+
+    // Clear save
+    SaveSystem.clear();
+
+    SoundEngine.portalOpen();
+  },
+
+  restartGame: function() {
+    this.currentIndex = 0;
+    this.score = 0;
+    this.correctCount = 0;
+    this.totalAnswered = 0;
+    this.attemptsLeft = GAME_DATA.maxAttempts;
+    this.isTransitioning = false;
+
+    this.dom.scoreDisplay.textContent = '0';
+    this.dom.gameArea.style.display = 'block';
+    this.dom.endScreen.classList.remove('visible');
+
+    SaveSystem.clear();
+    this.renderHearts();
+    this.updateUI();
+    
+    FireParticles.start();
+    this.renderQuestion();
+    SoundEngine.click();
+  }
+};
+
+/* ===================================================================
+   INITIALIZE
+   =================================================================== */
+document.addEventListener('DOMContentLoaded', function() {
+  Game.init();
+});
+</script>
+</body>
+</html>
+
